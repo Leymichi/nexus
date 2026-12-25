@@ -69,4 +69,8 @@ jobs:
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           (cd artifacts/screenshots && 7z a -bso0 ../test-results.zip .)
           gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --draft --title "NEXUS Browser $version" --notes "Windows 10 (1809+) і Windows 11, 64-bit." --target "$GITHUB_SHA"
+          # A published version is final: people may already have downloaded it.
+          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft)" != true ]; then
+            echo "v$version is already published; raise the version to release again"; exit 0
+          fi
           gh release upload "v$version" --clobber artifacts/test-results.zip artifacts/NEXUS-Browser-Setup-*.exe
