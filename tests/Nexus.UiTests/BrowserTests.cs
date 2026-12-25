@@ -217,7 +217,7 @@ public class BrowserTests
         s.RunAgain("--private", s.Site.Root + "keys");
         var secret = Session.Until(() => s.Windows().FirstOrDefault(w => w.Title.Contains("приватне")), "private window");
         Session.Until(() => secret.Title.Contains("Редактор"), "private page");
-        Session.Until(() => !secret.FindFirstDescendant(c => c.ByAutomationId("Address")).Properties.HasKeyboardFocus.Value, "focus in the private page");
+        Session.Until(() => !secret.FindFirstDescendant(c => c.ByAutomationId("Address"))!.Properties.HasKeyboardFocus.Value, "focus in the private page");
         Session.Shot("08-private");
         s.Quit();
         Assert.DoesNotContain("/keys", File.ReadAllText(Path.Combine(s.Profile, "history.jsonl")));
