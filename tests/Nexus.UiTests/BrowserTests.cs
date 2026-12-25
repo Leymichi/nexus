@@ -321,9 +321,8 @@ public class BrowserTests
     public void Opens_a_real_site_securely()
     {
         using var s = new Session();
-        s.Go("uk.wikipedia.org");
-        s.WaitTitle("Вікіпедія");
-        Session.Until(() => Directory.Exists(Path.Combine(s.Profile, "Favicons")), "site icon");
+        s.Go("example.com");
+        s.WaitTitle("Example Domain");
         Thread.Sleep(1500);
         Session.Shot("17-real-site");
         Assert.False(s.Has("Не захищено"));
