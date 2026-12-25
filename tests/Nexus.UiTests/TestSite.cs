@@ -54,7 +54,7 @@ public sealed class TestSite : IDisposable
             <h1>Перша сторінка</h1><p>кіт кіт кіт</p>
             <script>
               addEventListener('keydown', e => { if (e.code === 'KeyO') { window.open('/two') } if (e.code === 'KeyV') document.documentElement.requestFullscreen(); if (e.code === 'KeyL' && !e.ctrlKey) location = '/file' });
-              addEventListener('focus', () => fetch('/report/focus'));
+              const timer = setInterval(() => { if (document.hasFocus()) { clearInterval(timer); fetch('/report/focus') } }, 100);
             </script>
             """,
         "/two" => "<title>Друга сторінка</title><h1>Друга</h1><script>fetch('/report/opener-' + !!window.opener)</script>",

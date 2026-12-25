@@ -54,11 +54,19 @@ public partial class MainWindow
         if (Address.Text != text) SetAddress(text);
     }
 
-    internal void FocusAddress()
+    internal void FocusAddress() => FocusAddress(onlyIfBlank: false);
+
+    /// <param name="onlyIfBlank">Skips it if the tab has started opening a page in the meantime.</param>
+    private void FocusAddress(bool onlyIfBlank)
     {
         if (_fullScreen) return;
         // Deferred so that a tab being opened does not take the focus back.
-        Dispatcher.BeginInvoke(() => { Address.Focus(); Address.SelectAll(); }, System.Windows.Threading.DispatcherPriority.Input);
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (onlyIfBlank && _selected?.Url != InternalPages.NewTab) return;
+            Address.Focus();
+            Address.SelectAll();
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void OnAddressTextChanged(object sender, TextChangedEventArgs e)

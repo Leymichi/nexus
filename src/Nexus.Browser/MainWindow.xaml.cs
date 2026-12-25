@@ -69,8 +69,7 @@ public partial class MainWindow : Window
 
     internal void NewTab()
     {
-        AddTab(InternalPages.NewTab);
-        FocusAddress();
+        AddTab(InternalPages.NewTab); // Selecting an empty tab puts the cursor into the address bar.
     }
 
     internal void OpenStartPage()
@@ -120,7 +119,7 @@ public partial class MainWindow : Window
         ShowNotice();
         Refresh();
         QueueSave();
-        if (tab.Url == InternalPages.NewTab) FocusAddress();
+        if (tab.Url == InternalPages.NewTab) FocusAddress(onlyIfBlank: true);
         else FocusPage();
     }
 
@@ -236,7 +235,7 @@ public partial class MainWindow : Window
     /// <summary>Gives a page opened from the address bar the focus, unless the user is typing again.</summary>
     internal void OnViewReady(BrowserTab tab)
     {
-        if (tab == _selected && tab.Draft is null && IsActive) FocusPage();
+        if (tab == _selected && tab.Draft is null) FocusPage();
     }
 
     private void FocusPage()
@@ -452,7 +451,7 @@ public partial class MainWindow : Window
     private void ShowTabMenu(BrowserTab tab)
     {
         var menu = NewMenu();
-        Add(menu, "Нова вкладка поруч", "", () => { AddTab(InternalPages.NewTab, opener: tab); FocusAddress(); });
+        Add(menu, "Нова вкладка поруч", "", () => AddTab(InternalPages.NewTab, opener: tab));
         Add(menu, "Оновити", "Ctrl+R", () => tab.Reload(), !tab.IsInternal);
         Add(menu, "Дублювати", "", () => AddTab(tab.Url, opener: tab));
         Add(menu, tab.IsPinned ? "Відкріпити" : "Закріпити", "", () => SetPinned(tab, !tab.IsPinned));

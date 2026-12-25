@@ -55,7 +55,11 @@ public sealed class Session : IDisposable
         {
             try { if (probe() is { } value && value is not false) return value; }
             catch (Exception e) when (e is System.Runtime.InteropServices.COMException or FlaUI.Core.Exceptions.PropertyNotSupportedException or TimeoutException) { }
-            Assert.True(watch.Elapsed.TotalSeconds < seconds, $"Timed out waiting for: {what}");
+            if (watch.Elapsed.TotalSeconds > seconds)
+            {
+                Shot("failed-" + TestContext.Current.TestMethod?.MethodName);
+                Assert.Fail($"Timed out waiting for: {what}");
+            }
             Thread.Sleep(100);
         }
     }
@@ -84,7 +88,7 @@ public sealed class Session : IDisposable
         Thread.Sleep(150);
     }
 
-    public void Shot(string name)
+    public static void Shot(string name)
     {
         Directory.CreateDirectory(Shots);
         Thread.Sleep(500);
@@ -99,7 +103,6 @@ public sealed class Session : IDisposable
 
     public void Dispose()
     {
-        if (TestContext.Current.TestState?.Result == TestResult.Failed) Shot("failed-" + TestContext.Current.TestMethod?.MethodName);
         if (!Process.HasExited) { Process.Kill(entireProcessTree: true); Process.WaitForExit(); }
         var log = Path.Combine(Profile, "errors.log");
         if (File.Exists(log)) TestContext.Current.TestOutputHelper?.WriteLine(File.ReadAllText(log));
@@ -117,10 +120,10 @@ public class BrowserTests
     public void Opens_pages_and_keeps_them_across_restarts()
     {
         using var s = new Session(x => x.Startup = StartupMode.RestoreSession);
-        s.Shot("01-new-tab");
+        Session.Shot("01-new-tab");
         s.Go(s.Site.Root + "one");
         s.WaitTitle("Перша сторінка");
-        s.Shot("02-page");
+        Session.Shot("02-page");
 
         // The page has the focus, takes plain keys and can open a window it stays connected to.
         s.WaitRequest("/report/focus");
@@ -154,7 +157,7 @@ public class BrowserTests
         Session.Until(() => s.Window.FindFirstDescendant(c => c.ByAutomationId("FindCount"))?.Name == "1 з 3", "3 matches");
         s.Press(VirtualKeyShort.F3);
         Session.Until(() => s.Window.FindFirstDescendant(c => c.ByAutomationId("FindCount"))?.Name == "2 з 3", "second match");
-        s.Shot("03-find");
+        Session.Shot("03-find");
         s.Press(VirtualKeyShort.ESCAPE);
 
         s.Go(s.Site.Root + "keys");
@@ -174,11 +177,11 @@ public class BrowserTests
         s.Press(VirtualKeyShort.KEY_L);
         var file = Path.Combine(s.Profile, "Files", "nexus-test.bin");
         Session.Until(() => File.Exists(file) && new FileInfo(file).Length == 300_000, "downloaded file");
-        s.Shot("04-download");
+        Session.Shot("04-download");
         s.Press(Ctrl, VirtualKeyShort.KEY_J);
         s.WaitTitle("Завантаження");
         s.Named("nexus-test.bin");
-        s.Shot("05-downloads-page");
+        Session.Shot("05-downloads-page");
     }
 
     [Fact]
@@ -193,13 +196,13 @@ public class BrowserTests
         {
             s.Press(key);
             Session.Until(() => s.Window.BoundingRectangle == screen, $"full screen {screen}, got {s.Window.BoundingRectangle}");
-            s.Shot("06-full-screen-" + key);
+            Session.Shot("06-full-screen-" + key);
             s.Press(leave);
             Session.Until(() => s.Window.BoundingRectangle == before, $"window back at {before}");
         }
         s.Named("Розгорнути").Click();
         Session.Until(() => s.Window.Patterns.Window.Pattern.WindowVisualState.Value == WindowVisualState.Maximized, "maximized");
-        s.Shot("07-maximized");
+        Session.Shot("07-maximized");
     }
 
     [Fact]
@@ -214,7 +217,8 @@ public class BrowserTests
         s.RunAgain("--private", s.Site.Root + "keys");
         var secret = Session.Until(() => s.Windows().FirstOrDefault(w => w.Title.Contains("приватне")), "private window");
         Session.Until(() => secret.Title.Contains("Редактор"), "private page");
-        s.Shot("08-private");
+        Session.Until(() => !secret.FindFirstDescendant(c => c.ByAutomationId("Address")).Properties.HasKeyboardFocus.Value, "focus in the private page");
+        Session.Shot("08-private");
         s.Quit();
         Assert.DoesNotContain("/keys", File.ReadAllText(Path.Combine(s.Profile, "history.jsonl")));
         Assert.DoesNotContain("/keys", File.ReadAllText(Path.Combine(s.Profile, "session.json")));
@@ -231,22 +235,22 @@ public class BrowserTests
         Session.Until(() => File.Exists(Path.Combine(s.Profile, "bookmarks.json")), "saved bookmark");
         s.Go("nexus://settings");
         s.WaitTitle("Налаштування");
-        s.Shot("09-settings-light");
+        Session.Shot("09-settings-light");
         var theme = s.Named("Тема").AsComboBox();
         theme.Select("Темна");
         Session.Until(() => JsonStore.Load(Path.Combine(s.Profile, "settings.json"), NexusJson.Default.BrowserSettings).Theme == AppTheme.Dark, "saved theme");
         Thread.Sleep(300);
-        s.Shot("10-settings-dark");
+        Session.Shot("10-settings-dark");
         s.Press(Ctrl, VirtualKeyShort.KEY_H);
         s.WaitTitle("Історія");
-        s.Shot("11-history-dark");
+        Session.Shot("11-history-dark");
         s.Named("Меню").Click();
-        s.Shot("12-menu-dark");
+        Session.Shot("12-menu-dark");
         s.Press(VirtualKeyShort.ESCAPE);
         s.Press(Ctrl, VirtualKeyShort.KEY_T);
-        s.Shot("13-new-tab-dark");
+        Session.Shot("13-new-tab-dark");
         Keyboard.Type("перша");
-        s.Shot("14-suggestions");
+        Session.Shot("14-suggestions");
     }
 
     [Fact]
@@ -274,7 +278,7 @@ public class BrowserTests
         s.WaitTitle("Друга сторінка");
         Thread.Sleep(TimeSpan.FromSeconds(100)); // Suspended after a minute, checked every 30 seconds.
         var requests = s.Site.Requests.Count(r => r == "/one");
-        s.Shot("15-sleeping-tab");
+        Session.Shot("15-sleeping-tab");
         s.Press(Ctrl, VirtualKeyShort.KEY_1);
         s.WaitTitle("Перша сторінка");
         Thread.Sleep(500);
