@@ -34,8 +34,8 @@ public sealed class BrowserTab : Observable
           if (window !== top) return;
           addEventListener('keydown', () => addEventListener('keydown', e => {
             if (!e.isTrusted || e.defaultPrevented || !e.ctrlKey || e.altKey) return;
-            const key = /^Key([DFGHJOPS])$/.exec(e.code)?.[1];
-            if (!key) return;
+            const key = String.fromCharCode(e.keyCode); // The same on a Ukrainian and an English layout.
+            if (!'DFGHJOPS'.includes(key)) return;
             e.preventDefault();
             send('nexus:key:' + key);
           }, { once: true }), true);

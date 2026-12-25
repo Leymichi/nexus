@@ -53,12 +53,12 @@ public sealed class TestSite : IDisposable
             <title>Перша сторінка</title><body style="font:20px sans-serif">
             <h1>Перша сторінка</h1><p>кіт кіт кіт</p>
             <script>
-              addEventListener('keydown', e => { if (e.code === 'KeyO') { window.open('/two') } if (e.code === 'KeyV') document.documentElement.requestFullscreen(); if (e.code === 'KeyL' && !e.ctrlKey) location = '/file' });
+              addEventListener('keydown', e => { if (e.keyCode === 79) { window.open('/two') } if (e.keyCode === 86) document.documentElement.requestFullscreen(); if (e.keyCode === 76 && !e.ctrlKey) location = '/file' });
               const timer = setInterval(() => { if (document.hasFocus()) { clearInterval(timer); fetch('/report/focus') } }, 100);
             </script>
             """,
         "/two" => "<title>Друга сторінка</title><h1>Друга</h1><script>fetch('/report/opener-' + !!window.opener)</script>",
-        "/keys" => "<title>Редактор</title><h1>Редактор</h1><script>addEventListener('keydown', e => { if (e.ctrlKey && e.code === 'KeyF') { e.preventDefault(); fetch('/report/own-find') } })</script>",
+        "/keys" => "<title>Редактор</title><h1>Редактор</h1><script>addEventListener('keydown', e => { if (e.ctrlKey && e.keyCode === 70) { e.preventDefault(); fetch('/report/own-find') } })</script>",
         _ => $"<title>{path}</title>",
     };
 
