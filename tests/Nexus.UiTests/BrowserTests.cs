@@ -65,8 +65,6 @@ public sealed class Session : IDisposable
     }
 
     public AutomationElement Named(string name) => Until(() => Window.FindFirstDescendant(c => c.ByName(name)), name);
-    public AutomationElement? FindOnDesktop(params string[] names) => names
-        .Select(n => _automation.GetDesktop().FindFirstDescendant(c => c.ByName(n).And(c.ByControlType(ControlType.Button)))).FirstOrDefault(e => e is not null);
     public bool Has(string name) => Window.FindFirstDescendant(c => c.ByName(name)) is { IsOffscreen: false };
     public TextBox Box(string id) => Until(() => Window.FindFirstDescendant(c => c.ByAutomationId(id)), id).AsTextBox();
     public string[] TabTitles() => Window.FindFirstDescendant(c => c.ByAutomationId("Tabs"))!
@@ -296,8 +294,7 @@ public class BrowserTests
         s.Go(s.Site.Root + "notify");
         s.WaitRequest("/report/focus");
         s.Press(VirtualKeyShort.KEY_N);
-        // The permission prompt belongs to the engine and may be a window of its own.
-        Session.Until(() => s.FindOnDesktop("Allow", "Дозволити"), "permission prompt").Click();
+        s.Named("Дозволити").AsButton().Invoke();
         s.WaitRequest("/report/permission-granted");
         s.WaitRequest("/report/notification-shown");
         Thread.Sleep(700);

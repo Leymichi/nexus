@@ -54,6 +54,8 @@ public class OmniboxTests
     [InlineData("https://example.com/a/", "example.com/a/")]
     [InlineData("http://example.com/", "http://example.com/")]
     [InlineData("nexus://newtab", "")]
+    [InlineData("https://a.test/%D0%BA%D1%96%D1%82_1%2F", "a.test/кіт_1%2F")]
+    [InlineData("https://a.test/%E2%80%AE%FF", "a.test/%E2%80%AE%FF")]
     public void Shortens_for_display(string url, string expected) => Assert.Equal(expected, Omnibox.Display(url));
 
     [Theory]

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace Nexus.Core;
 
@@ -8,7 +9,7 @@ namespace Nexus.Core;
 /// <param name="HttpFallback">Plain-HTTP address to try if the guessed HTTPS one cannot be reached.</param>
 public sealed record OmniboxResult(string Url, bool IsSearch, string? HttpFallback = null);
 
-public static class Omnibox
+public static partial class Omnibox
 {
     private static readonly string[] KnownSchemes =
         ["http", "https", "file", "about", "edge", "data", "blob", "view-source", "nexus", "mailto", "tel"];
@@ -46,9 +47,20 @@ public static class Omnibox
     public static string Display(string url)
     {
         if (url == InternalPages.NewTab || url == "about:blank") return "";
+        url = EncodedLetters().Replace(url, DecodeLetters);
         if (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return url;
         var rest = url[8..];
         return rest.EndsWith('/') && rest.IndexOf('/') == rest.Length - 1 ? rest[..^1] : rest;
+    }
+
+    [GeneratedRegex("(%[89A-Fa-f][0-9A-Fa-f])+")]
+    private static partial Regex EncodedLetters();
+
+    /// <summary>Makes "%D0%BA%D1%96%D1%82" readable. Only letters: anything else could disguise the address.</summary>
+    private static string DecodeLetters(Match encoded)
+    {
+        var text = Uri.UnescapeDataString(encoded.Value);
+        return text.All(char.IsLetter) ? text : encoded.Value;
     }
 
     public static string HostOf(string? url) =>

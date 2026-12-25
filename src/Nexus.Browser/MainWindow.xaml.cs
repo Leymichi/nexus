@@ -324,14 +324,12 @@ public partial class MainWindow : Window
         NoticeText.Text = notice.Text;
         NoticeButton.Content = notice.Action;
         NoticeButton.Visibility = notice.Action is null ? Visibility.Collapsed : Visibility.Visible;
+        NoticeSecond.Content = notice.SecondAction;
+        NoticeSecond.Visibility = notice.SecondAction is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void OnNoticeActionClick(object sender, RoutedEventArgs e)
-    {
-        if (_selected is not { Notice: { } notice } tab) return;
-        tab.Notice = null;
-        notice.Run?.Invoke();
-    }
+    private void OnNoticeActionClick(object sender, RoutedEventArgs e) => _selected?.AnswerNotice(_selected.Notice?.Run);
+    private void OnNoticeSecondClick(object sender, RoutedEventArgs e) => _selected?.AnswerNotice(_selected.Notice?.RunSecond);
 
     private void OnNoticeCloseClick(object sender, RoutedEventArgs e)
     {

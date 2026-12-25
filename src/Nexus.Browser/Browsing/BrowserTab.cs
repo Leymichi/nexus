@@ -11,8 +11,10 @@ namespace Nexus.Browser.Browsing;
 
 public enum PageSecurity { None, Secure, NotSecure }
 
-/// <summary>A message shown above the page, with an optional button.</summary>
-public sealed record TabNotice(string Text, string? Action = null, Action? Run = null);
+/// <summary>A message shown above the page, with up to two buttons.</summary>
+/// <param name="Dismissed">Runs if the message goes away without a button being pressed.</param>
+public sealed record TabNotice(string Text, string? Action = null, Action? Run = null,
+    string? SecondAction = null, Action? RunSecond = null, Action? Dismissed = null);
 
 /// <summary>
 /// One tab. It shows either a built-in page, which costs no browser process at all,
@@ -76,7 +78,23 @@ public sealed class BrowserTab : Observable
     /// <summary>Suspended or unloaded; drawn dimmed on the tab strip.</summary>
     public bool IsResting { get => _isResting; private set => Set(ref _isResting, value); }
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
-    public TabNotice? Notice { get => _notice; internal set => Set(ref _notice, value); }
+    public TabNotice? Notice
+    {
+        get => _notice;
+        internal set
+        {
+            var previous = _notice;
+            if (Set(ref _notice, value)) previous?.Dismissed?.Invoke();
+        }
+    }
+
+    /// <summary>Closes the notice because the user pressed one of its buttons.</summary>
+    internal void AnswerNotice(Action? run)
+    {
+        _notice = null;
+        Raise(nameof(Notice));
+        run?.Invoke();
+    }
 
     /// <summary>Text the user has typed into the address bar but not opened yet.</summary>
     internal string? Draft { get; set; }
@@ -264,6 +282,7 @@ public sealed class BrowserTab : Observable
         core.WindowCloseRequested += (_, _) => Later(() => _window.CloseTab(this));
         core.DownloadStarting += OnDownloadStarting;
         core.NotificationReceived += OnNotificationReceived;
+        core.PermissionRequested += OnPermissionRequested;
         core.ProcessFailed += OnProcessFailed;
         core.ContextMenuRequested += OnContextMenuRequested;
         core.WebMessageReceived += (_, e) =>
@@ -397,6 +416,28 @@ public sealed class BrowserTab : Observable
         if (!_committed && Opener is not null) Later(() => _window.CloseTab(this));
     }
 
+    /// <summary>The engine asks about the camera, location and so on itself, but silently refuses notifications.</summary>
+    private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
+    {
+        if (e.PermissionKind != CoreWebView2PermissionKind.Notifications) return;
+        var deferral = e.GetDeferral();
+        void Answer(CoreWebView2PermissionState state) => TryEngine(() =>
+        {
+            e.State = state;
+            e.SavesInProfile = state != CoreWebView2PermissionState.Default;
+            deferral.Complete();
+        });
+        var site = Omnibox.HostOf(e.Uri);
+        Later(() =>
+        {
+            if (_closed) { Answer(CoreWebView2PermissionState.Default); return; }
+            Notice = new TabNotice($"{site} хоче надсилати вам сповіщення.",
+                "Дозволити", () => Answer(CoreWebView2PermissionState.Allow),
+                "Заборонити", () => Answer(CoreWebView2PermissionState.Deny),
+                Dismissed: () => Answer(CoreWebView2PermissionState.Default));
+        });
+    }
+
     private void OnNotificationReceived(object? sender, CoreWebView2NotificationReceivedEventArgs e)
     {
         var notification = e.Notification;
@@ -506,6 +547,7 @@ public sealed class BrowserTab : Observable
     internal void Close()
     {
         _closed = true;
+        Notice = null;
         // A running download belongs to the view, so the hidden view lives until it ends.
         if (_downloads > 0) SetShown(false);
         else DisposeView();
