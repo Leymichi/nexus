@@ -63,7 +63,7 @@ public sealed class Session : IDisposable
     public AutomationElement Named(string name) => Until(() => Window.FindFirstDescendant(c => c.ByName(name)), name);
     public bool Has(string name) => Window.FindFirstDescendant(c => c.ByName(name)) is { IsOffscreen: false };
     public TextBox Box(string id) => Until(() => Window.FindFirstDescendant(c => c.ByAutomationId(id)), id).AsTextBox();
-    public string[] TabTitles() => Window.FindFirstDescendant(c => c.ByAutomationId("Tabs"))
+    public string[] TabTitles() => Window.FindFirstDescendant(c => c.ByAutomationId("Tabs"))!
         .FindAllChildren(c => c.ByControlType(ControlType.ListItem)).Select(t => t.Name).ToArray();
     public void WaitTitle(string text) => Until(() => Window.Title.Contains(text), $"title '{text}'");
     public void WaitRequest(string path) => Until(() => Site.Requests.Contains(path), $"request {path}");
