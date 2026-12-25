@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The Windows version in the target gives access to toast notifications; 17763 is Windows 10 1809. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>NEXUS</AssemblyName>
+    <RootNamespace>Nexus.Browser</RootNamespace>
+    <AssemblyTitle>NEXUS Browser</AssemblyTitle>
+    <Description>NEXUS Browser</Description>
+    <ApplicationIcon>Assets/nexus.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Program.cs has the entry point, so App.xaml must not generate its own. -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>Nexus.Browser.Program</StartupObject>
+    <NeutralLanguage>uk</NeutralLanguage>
+    <!-- A small UI process: one GC heap, no background GC thread, memory returned sooner. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    <!-- Used only for notifications; precompiling it would double its 25 MB for nothing. -->
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <ProjectReference Include="../Nexus.Core/Nexus.Core.csproj" />
+    <Resource Include="Assets/nexus.ico" />
+    <Resource Include="Assets/nexus.png" />
+    <Using Include="Nexus.Core" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

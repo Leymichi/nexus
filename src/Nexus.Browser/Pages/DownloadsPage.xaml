@@ -1,0 +1,41 @@
+<UserControl x:Class="Nexus.Browser.Pages.DownloadsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{DynamicResource Page}">
+  <UserControl.Resources><BooleanToVisibilityConverter x:Key="Shown"/></UserControl.Resources>
+  <DockPanel MaxWidth="900" Margin="28,30,28,0">
+    <DockPanel DockPanel.Dock="Top">
+      <Button DockPanel.Dock="Right" Content="Очистити список" VerticalAlignment="Top" Click="OnClearClick" ToolTip="Файли на диску залишаться"/>
+      <TextBlock Text="Завантаження" Style="{StaticResource PageTitle}"/>
+    </DockPanel>
+    <TextBlock x:Name="Empty" DockPanel.Dock="Top" Text="Тут з'являться завантажені файли." Style="{StaticResource Note}" FontSize="13" Margin="4,6"/>
+    <ListBox x:Name="Entries" MouseDoubleClick="OnDoubleClick" AutomationProperties.Name="Список завантажень">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <DockPanel Margin="0,4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+              <Button Content="Відкрити" Click="OnOpenClick" Visibility="{Binding IsCompleted, Converter={StaticResource Shown}}"/>
+              <Button Content="Показати в папці" Click="OnFolderClick" Margin="8,0,0,0" Visibility="{Binding IsCompleted, Converter={StaticResource Shown}}"/>
+              <Button Click="OnPauseClick" Visibility="{Binding IsActive, Converter={StaticResource Shown}}">
+                <Button.Style>
+                  <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                    <Setter Property="Content" Value="Призупинити"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding IsPaused}" Value="True"><Setter Property="Content" Value="Продовжити"/></DataTrigger></Style.Triggers>
+                  </Style>
+                </Button.Style>
+              </Button>
+              <Button Content="Скасувати" Click="OnCancelClick" Margin="8,0,0,0" Visibility="{Binding IsActive, Converter={StaticResource Shown}}"/>
+              <Button Content="Завантажити знову" Click="OnRetryClick" Visibility="{Binding CanRetry, Converter={StaticResource Shown}}"/>
+              <Button Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="11" Width="30" Height="30" Margin="4,0,0,0" Click="OnRemoveClick"
+                      ToolTip="Прибрати зі списку" AutomationProperties.Name="Прибрати зі списку"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+              <ProgressBar Value="{Binding Percent, Mode=OneWay}" Margin="0,7,0,3" Visibility="{Binding IsActive, Converter={StaticResource Shown}}"/>
+              <TextBlock Text="{Binding Details}" Style="{StaticResource Note}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

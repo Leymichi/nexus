@@ -1,0 +1,113 @@
+<UserControl x:Class="Nexus.Browser.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{DynamicResource Page}">
+  <UserControl.Resources>
+    <Style x:Key="Row" TargetType="DockPanel">
+      <Setter Property="Margin" Value="0,7"/>
+      <Setter Property="MinHeight" Value="34"/>
+    </Style>
+    <Style x:Key="RowLabel" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,0,16,0"/>
+    </Style>
+    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="Width" Value="280"/>
+      <Setter Property="DockPanel.Dock" Value="Right"/>
+    </Style>
+    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="Margin" Value="0,7"/>
+      <Setter Property="MinHeight" Value="34"/>
+    </Style>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="720" Margin="28,30,28,50">
+      <TextBlock Text="Налаштування" Style="{StaticResource PageTitle}" Margin="0"/>
+
+      <TextBlock Text="Вигляд" Style="{StaticResource SectionTitle}"/>
+      <DockPanel Style="{StaticResource Row}">
+        <ComboBox x:Name="ThemeBox" AutomationProperties.Name="Тема"/>
+        <TextBlock Text="Тема" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+      <CheckBox x:Name="BookmarksBarBox" Content="Показувати панель закладок"/>
+
+      <TextBlock Text="Запуск" Style="{StaticResource SectionTitle}"/>
+      <DockPanel Style="{StaticResource Row}">
+        <ComboBox x:Name="StartupBox" AutomationProperties.Name="Під час запуску відкривати"/>
+        <TextBlock Text="Під час запуску відкривати" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+      <DockPanel Style="{StaticResource Row}">
+        <TextBox x:Name="HomeBox" DockPanel.Dock="Right" Width="280" Tag="Нова вкладка" AutomationProperties.Name="Домашня сторінка"/>
+        <TextBlock Text="Домашня сторінка" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+      <DockPanel Style="{StaticResource Row}">
+        <Button DockPanel.Dock="Right" Content="Відкрити параметри Windows" Click="OnDefaultBrowserClick"/>
+        <TextBlock Text="Зробити NEXUS браузером за замовчуванням" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+
+      <TextBlock Text="Пошук" Style="{StaticResource SectionTitle}"/>
+      <DockPanel Style="{StaticResource Row}">
+        <ComboBox x:Name="SearchBox" AutomationProperties.Name="Пошукова система"/>
+        <TextBlock Text="Пошукова система" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+      <StackPanel x:Name="CustomSearch" Visibility="Collapsed">
+        <TextBox x:Name="CustomSearchBox" Tag="https://example.com/search?q=%s" AutomationProperties.Name="Адреса пошукової системи"/>
+        <TextBlock x:Name="CustomSearchNote" Style="{StaticResource Note}" Margin="2,6,0,0"/>
+      </StackPanel>
+
+      <TextBlock Text="Пам'ять і швидкодія" Style="{StaticResource SectionTitle}"/>
+      <DockPanel Style="{StaticResource Row}">
+        <ComboBox x:Name="MemoryBox" AutomationProperties.Name="Економія пам'яті"/>
+        <TextBlock Text="Економія пам'яті" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+      <TextBlock x:Name="MemoryNote" Style="{StaticResource Note}"/>
+
+      <TextBlock Text="Завантаження" Style="{StaticResource SectionTitle}"/>
+      <DockPanel Style="{StaticResource Row}">
+        <Button DockPanel.Dock="Right" Content="Змінити" Click="OnFolderClick"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="Папка для файлів" Style="{StaticResource RowLabel}"/>
+          <TextBlock x:Name="FolderText" Style="{StaticResource Note}"/>
+        </StackPanel>
+      </DockPanel>
+      <CheckBox x:Name="AskBox" Content="Запитувати, куди зберегти кожен файл"/>
+      <CheckBox x:Name="NotifyBox" Content="Сповіщати Windows про завершення, коли браузер не на передньому плані"/>
+
+      <TextBlock Text="Приватність" Style="{StaticResource SectionTitle}"/>
+      <DockPanel Style="{StaticResource Row}">
+        <ComboBox x:Name="TrackingBox" AutomationProperties.Name="Захист від стеження"/>
+        <TextBlock Text="Захист від стеження" Style="{StaticResource RowLabel}"/>
+      </DockPanel>
+      <TextBlock x:Name="TrackingNote" Style="{StaticResource Note}"/>
+      <CheckBox x:Name="PasswordsBox" Content="Пропонувати зберегти паролі"/>
+      <CheckBox x:Name="AutofillBox" Content="Підставляти адреси та інші дані у форми"/>
+
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,14,0,0">
+        <StackPanel>
+          <TextBlock Text="Очистити дані" FontWeight="SemiBold" FontSize="14"/>
+          <DockPanel Style="{StaticResource Row}">
+            <ComboBox x:Name="PeriodBox" AutomationProperties.Name="За який час"/>
+            <TextBlock Text="За який час" Style="{StaticResource RowLabel}"/>
+          </DockPanel>
+          <CheckBox x:Name="ClearHistoryBox" Content="Історія відвідувань" IsChecked="True" Margin="0"/>
+          <CheckBox x:Name="ClearCacheBox" Content="Кеш зображень і файлів" IsChecked="True" Margin="0"/>
+          <CheckBox x:Name="ClearCookiesBox" Content="Файли cookie й дані сайтів (доведеться знову входити в облікові записи)" Margin="0"/>
+          <CheckBox x:Name="ClearPasswordsBox" Content="Збережені паролі та дані форм" Margin="0"/>
+          <DockPanel Margin="0,10,0,0">
+            <Button x:Name="ClearButton" DockPanel.Dock="Right" Content="Очистити" Style="{StaticResource PrimaryButton}" Click="OnClearClick"/>
+            <TextBlock x:Name="ClearStatus" Style="{StaticResource Note}" VerticalAlignment="Center"/>
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="Дозволи сайтів" Style="{StaticResource SectionTitle}"/>
+      <TextBlock x:Name="PermissionsNote" Style="{StaticResource Note}"
+                 Text="Сайти самі запитують доступ до камери, мікрофона, сповіщень чи розташування. Тут видно ваші відповіді."/>
+      <Button x:Name="PermissionsButton" Content="Показати збережені дозволи" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnPermissionsClick"/>
+      <StackPanel x:Name="Permissions" Margin="0,6,0,0"/>
+
+      <TextBlock Text="Про браузер" Style="{StaticResource SectionTitle}"/>
+      <TextBlock x:Name="About" Style="{StaticResource Note}"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

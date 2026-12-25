@@ -1,0 +1,72 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    permissions:
+      contents: write # Attaches the installer to a draft release that only repository members see.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install NSIS
+        run: |
+          choco install nsis -y --no-progress
+          echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
+      - name: Core tests
+        run: dotnet run --project tests/Nexus.Core.Tests
+      - name: Download the WebView2 bootstrapper and check that Microsoft signed it
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile artifacts/MicrosoftEdgeWebview2Setup.exe
+          $s = Get-AuthenticodeSignature artifacts/MicrosoftEdgeWebview2Setup.exe
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "Bad signature: $($s.Status)" }
+      - name: Build the installer
+        run: installer/build.sh
+      - name: Install
+        shell: pwsh
+        run: installer/test.ps1 -Setup (Get-Item artifacts/NEXUS-Browser-Setup-*.exe).FullName -Step install
+      - name: Test the installed browser
+        run: |
+          mkdir -p artifacts/screenshots
+          export NEXUS_EXE="$LOCALAPPDATA\\Programs\\NEXUS Browser\\NEXUS.exe" NEXUS_SCREENSHOTS="$(cygpath -w "$PWD/artifacts/screenshots")"
+          dotnet run --project tests/Nexus.UiTests -- -parallel none 2>&1 | tee artifacts/screenshots/ui-tests.txt
+      - name: Update
+        if: always()
+        shell: pwsh
+        run: installer/test.ps1 -Setup (Get-Item artifacts/NEXUS-Browser-Setup-*.exe).FullName -Step update
+      - name: Uninstall
+        if: always()
+        shell: pwsh
+        run: installer/test.ps1 -Setup x -Step uninstall
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexus-browser
+          path: |
+            artifacts/NEXUS-Browser-Setup-*.exe
+            artifacts/screenshots
+      - name: Attach to the draft release
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          (cd artifacts/screenshots && 7z a -bso0 ../test-results.zip .)
+          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --draft --title "NEXUS Browser $version" --notes "Windows 10 (1809+) і Windows 11, 64-bit." --target "$GITHUB_SHA"
+          gh release upload "v$version" --clobber artifacts/test-results.zip artifacts/NEXUS-Browser-Setup-*.exe

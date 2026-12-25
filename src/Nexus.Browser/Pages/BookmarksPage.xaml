@@ -1,0 +1,31 @@
+<UserControl x:Class="Nexus.Browser.Pages.BookmarksPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{DynamicResource Page}">
+  <DockPanel MaxWidth="900" Margin="28,30,28,0">
+    <TextBlock DockPanel.Dock="Top" Text="Закладки" Style="{StaticResource PageTitle}"/>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="Імпортувати" Margin="10,0,0,0" Click="OnImportClick" ToolTip="HTML-файл закладок із Chrome, Edge, Firefox або Opera"/>
+        <Button Content="Експортувати" Margin="8,0,0,0" Click="OnExportClick"/>
+      </StackPanel>
+      <TextBox x:Name="Query" Tag="Пошук у закладках" AutomationProperties.Name="Пошук у закладках"/>
+    </DockPanel>
+    <TextBlock x:Name="Note" DockPanel.Dock="Top" Style="{StaticResource Note}" FontSize="13" Margin="4,6"/>
+    <ListBox x:Name="Entries" PreviewKeyDown="OnListKeyDown" MouseLeftButtonUp="OnListClick" AutomationProperties.Name="Список закладок">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <DockPanel>
+            <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,10,0"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Style="{StaticResource IconButton}" Content="&#xE70F;" FontSize="12" Width="28" Height="26" Click="OnEditClick" ToolTip="Змінити" AutomationProperties.Name="Змінити закладку"/>
+              <Button Style="{StaticResource IconButton}" Content="&#xE74D;" FontSize="12" Width="28" Height="26" Click="OnRemoveClick" ToolTip="Видалити" AutomationProperties.Name="Видалити закладку"/>
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Folder}" Foreground="{DynamicResource Accent}" Margin="12,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="420" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Address}" Foreground="{DynamicResource Muted}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>
