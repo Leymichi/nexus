@@ -59,6 +59,19 @@ public sealed class TestSite : IDisposable
             """,
         "/two" => "<title>Друга сторінка</title><h1>Друга</h1><script>fetch('/report/opener-' + !!window.opener)</script>",
         "/keys" => "<title>Редактор</title><h1>Редактор</h1><script>addEventListener('keydown', e => { if (e.ctrlKey && e.keyCode === 70) { e.preventDefault(); fetch('/report/own-find') } })</script>",
+        "/notify" => """
+            <title>Сповіщення</title><h1>Сповіщення</h1>
+            <script>
+              addEventListener('keydown', async e => {
+                if (e.keyCode !== 78) return;
+                fetch('/report/permission-' + await Notification.requestPermission());
+                const n = new Notification('Вітання з NEXUS', { body: 'Сповіщення сайту' });
+                n.onshow = () => fetch('/report/notification-shown');
+                n.onerror = () => fetch('/report/notification-error');
+              });
+              const timer = setInterval(() => { if (document.hasFocus()) { clearInterval(timer); fetch('/report/focus') } }, 100);
+            </script>
+            """,
         _ => $"<title>{path}</title>",
     };
 

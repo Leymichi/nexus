@@ -65,6 +65,8 @@ public sealed class Session : IDisposable
     }
 
     public AutomationElement Named(string name) => Until(() => Window.FindFirstDescendant(c => c.ByName(name)), name);
+    public AutomationElement? FindOnDesktop(params string[] names) => names
+        .Select(n => _automation.GetDesktop().FindFirstDescendant(c => c.ByName(n).And(c.ByControlType(ControlType.Button)))).FirstOrDefault(e => e is not null);
     public bool Has(string name) => Window.FindFirstDescendant(c => c.ByName(name)) is { IsOffscreen: false };
     public TextBox Box(string id) => Until(() => Window.FindFirstDescendant(c => c.ByAutomationId(id)), id).AsTextBox();
     public string[] TabTitles() => Window.FindFirstDescendant(c => c.ByAutomationId("Tabs"))!
@@ -285,6 +287,49 @@ public class BrowserTests
         s.Press(VirtualKeyShort.KEY_O);
         Session.Until(() => s.TabTitles().Length == 3, "the woken page answers keys");
         Assert.Equal(requests, s.Site.Requests.Count(r => r == "/one"));
+    }
+
+    [Fact]
+    public void Shows_site_notifications_through_windows()
+    {
+        using var s = new Session();
+        s.Go(s.Site.Root + "notify");
+        s.WaitRequest("/report/focus");
+        s.Press(VirtualKeyShort.KEY_N);
+        // The permission prompt belongs to the engine and may be a window of its own.
+        Session.Until(() => s.FindOnDesktop("Allow", "Дозволити"), "permission prompt").Click();
+        s.WaitRequest("/report/permission-granted");
+        s.WaitRequest("/report/notification-shown");
+        Thread.Sleep(700);
+        Session.Shot("16-notification");
+        Assert.False(File.Exists(Path.Combine(s.Profile, "errors.log")));
+    }
+
+    [Fact]
+    public void Clears_history_on_request()
+    {
+        using var s = new Session();
+        s.Go(s.Site.Root + "one");
+        s.WaitTitle("Перша сторінка");
+        s.Go("nexus://settings");
+        s.WaitTitle("Налаштування");
+        s.Named("Очистити").Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+        s.Window.FindFirstDescendant(c => c.ByName("Очистити").And(c.ByControlType(ControlType.Button)))!.AsButton().Invoke();
+        s.Named("Готово.");
+        Assert.DoesNotContain("/one", File.ReadAllText(Path.Combine(s.Profile, "history.jsonl")));
+    }
+
+    /// <summary>Needs the internet: a real site over HTTPS, found from a bare name.</summary>
+    [Fact]
+    public void Opens_a_real_site_securely()
+    {
+        using var s = new Session();
+        s.Go("uk.wikipedia.org");
+        s.WaitTitle("Вікіпедія");
+        Session.Until(() => Directory.Exists(Path.Combine(s.Profile, "Favicons")), "site icon");
+        Thread.Sleep(1500);
+        Session.Shot("17-real-site");
+        Assert.False(s.Has("Не захищено"));
     }
 
     [Fact]
